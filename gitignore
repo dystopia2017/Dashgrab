@@ -1,0 +1,30 @@
+# Your login cookies: NEVER commit these
+cookies.txt
+*cookies*.txt
+
+# Browser profiles created with --profile
+profile/
+*_profile/
+
+# Downloads and working files
+downloads/
+*.mp4
+*.mkv
+*.ts
+*.m4s
+*.part
+*.done
+playinfo*.json
+original.m3u8
+local.m3u8
+*.log
+
+# Queue files and their bookkeeping
+queue*.txt
+*.failed.txt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
