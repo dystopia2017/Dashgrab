@@ -105,6 +105,28 @@ class Grabber:
         self.ignore = re.compile(a.ignore, re.I) if a.ignore else None
         self.show_re = re.compile(a.show_pattern, re.I)
         self.seen_audio = {}  # audio url -> output file
+        self.archive_path = None
+        self.archive = set()
+
+    def load_archive(self, outdir):
+        a = self.a
+        if a.no_archive:
+            return
+        self.archive_path = os.path.abspath(a.archive or os.path.join(outdir, "archive.txt"))
+        if os.path.exists(self.archive_path):
+            with open(self.archive_path, encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#"):
+                        self.archive.add(line.split("\t")[0])
+            log(f"archive: {len(self.archive)} finished show(s) in {self.archive_path}")
+
+    def add_archive(self, show_url, filename):
+        if not self.archive_path or show_url in self.archive:
+            return
+        self.archive.add(show_url)
+        with open(self.archive_path, "a", encoding="utf-8") as f:
+            f.write(f"{show_url}\t{filename}\n")
 
     # ---------------------------------------------------------------- browser
     async def start(self, pw):
@@ -393,6 +415,10 @@ class Grabber:
             log("   no show links found - treating this URL as a single show page")
             shows = [(url, "")]
         log(f"   {len(shows)} show(s) found")
+        done_before = [x for x in shows if x[0] in self.archive]
+        if done_before:
+            shows = [x for x in shows if x[0] not in self.archive]
+            log(f"   {len(done_before)} already in archive, skipped; {len(shows)} new")
         if a.limit:
             shows = shows[: a.limit]
         if a.list:
@@ -427,6 +453,7 @@ class Grabber:
             if os.path.exists(out) and not os.path.exists(out + ".part"):
                 log(f"   exists: {os.path.basename(out)}")
                 self.seen_audio[aurl] = out
+                self.add_archive(surl, os.path.basename(out))
                 ok += 1
                 continue
             log(f"   {aurl}\n   -> {os.path.basename(out)}")
@@ -434,6 +461,7 @@ class Grabber:
                 with open(out + ".url", "w") as f:
                     f.write(aurl)
                 self.seen_audio[aurl] = out
+                self.add_archive(surl, os.path.basename(out))
                 ok += 1
                 log("   done")
             else:
@@ -479,6 +507,7 @@ async def amain(a):
     if a.cookies is None and os.path.exists("cookies.txt"):
         a.cookies = "cookies.txt"
     g = Grabber(a)
+    g.load_archive(a.out)
     tot_ok = tot_fail = 0
     failed = []
     async with async_playwright() as pw:
@@ -495,6 +524,10 @@ async def amain(a):
         p = os.path.join(a.out, "mp3grab.failed.txt")
         open(p, "w").write("\n".join(failed) + "\n")
         log(f"\nfailed pages written to {p} (use it as the input file to retry)")
+    elif not a.list and not a.inspect:
+        p = os.path.join(a.out, "mp3grab.failed.txt")
+        if os.path.exists(p):
+            os.remove(p)
     log(f"\nfinished: {tot_ok} ok, {tot_fail} failed")
     return 1 if tot_fail else 0
 
@@ -509,6 +542,8 @@ def main():
     p.add_argument("--limit", type=int, default=0, help="only the first N shows")
     p.add_argument("--show-pattern", default=r"/archive/show/", help="regex a link must match to count as a show page")
     p.add_argument("--ignore", default=r"live\.mp3", help="regex of URLs to ignore (live streams)")
+    p.add_argument("--archive", help="archive file of finished shows (default: archive.txt in the output folder)")
+    p.add_argument("--no-archive", action="store_true", help="ignore and do not write the archive file")
     p.add_argument("--no-next", dest="follow_next", action="store_false", help="don't follow 'next page' links")
     p.add_argument("--sleep", type=float, default=3, help="seconds between shows (default 3)")
     p.add_argument("--chunk-mb", type=int, default=8)

@@ -150,6 +150,8 @@ Files keep the site's own filename, which normally already contains the show nam
 
 Output goes to the current directory unless you pass `-o`. Show pages that fail are written to `mp3grab.failed.txt`, which you can pass back in as the input file to retry just those.
 
+**Archive:** every show that downloads successfully is recorded in `archive.txt` in the output folder (one line per show: the show page URL, a tab, the filename). On later runs, anything listed there is skipped without even opening its page, so running the same command again only fetches **new sets**. `--limit N` counts only new sets. Delete a line from `archive.txt` (or the whole file) to download that show again, use `--archive FILE` to keep the archive somewhere else, or `--no-archive` to ignore it. An archived show is skipped even if you have moved or deleted its mp3.
+
 Useful options:
 
 | Option | Meaning |
@@ -161,6 +163,7 @@ Useful options:
 | `--inspect` | write diagnostics for the first shows to `mp3grab-inspect.txt` and download nothing |
 | `--show-pattern RE` | regex a link must match to count as a show page (default `/archive/show/`) |
 | `--ignore RE` | URLs to ignore, such as live streams (default `live\.mp3`) |
+| `--archive FILE`, `--no-archive` | archive file of finished shows (default `archive.txt` in the output folder) / ignore it |
 | `--no-next` | do not follow "next page" links |
 | `--cookies FILE` | Netscape `cookies.txt` (`./cookies.txt` is used automatically if present) |
 | `--headed`, `--profile DIR` | show the browser / keep a browser profile |

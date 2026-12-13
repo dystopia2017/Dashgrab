@@ -16,6 +16,7 @@ downloads/
 *.mp3
 *.url
 mp3grab-inspect.txt
+archive.txt
 *.done
 playinfo*.json
 original.m3u8
